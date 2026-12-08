@@ -1,6 +1,6 @@
 Package: spdid
 Title: Spatial Exposure Designs for Difference-in-Differences
-Version: 0.1.0.9014
+Version: 0.1.0
 Authors@R: person(given = "Andre Luis Squarize", family = "Chagas", role = c("aut", "cre"), email = "achagas@usp.br")
 Description: Implements explicit spatial treatment-exposure designs for
     panel data, based on the framework of Chagas (2026)
@@ -21,6 +21,9 @@ Suggests:
     fixest,
     sf,
     spdep,
-    ggplot2
+    ggplot2,
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 RoxygenNote: 7.3.2

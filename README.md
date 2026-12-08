@@ -9,7 +9,14 @@ diagnoses econometric support, estimates three static fixed-effect models
 using `fixest`, and reports cluster-based inference and conditional effects.
 It does **not** establish the validity of a causal exposure mapping.
 
-**Release preparation (2026-12-07):** the static MVP passed the I7 technical audit with `spdid` 0.1.0.9013 PATCH02 (9/9 release checks, no test failures, R CMD check 0/0/0, ULEZ example PASS). The GitHub publication staging candidate `0.1.0.9014` changes administrative metadata, release documentation, and tests; it **must be retested before pushing**. GPL-3 and the maintainer email `achagas@usp.br` were explicitly approved. The repository address `https://github.com/a-chagas/spdid` is the **intended publication destination** and must not be treated as live until the repository is created and the initial push is confirmed. The stable `0.1.0` release/tag is not yet published.
+**Release preparation (2026-12-07):** The first `0.1.0` source release
+candidate is staged separately from the GitHub development branch. The GitHub
+`main` history was published at commit `85c2320` with development version
+`0.1.0.9014` (317 passing tests and a clean `R CMD check --no-manual` on
+Windows R 4.5.1). The stable source candidate requires **new** testing with
+`R CMD check --as-cran`, cross-platform checks, and a separately approved
+GitHub tag. No CRAN acceptance or formal v0.1.0 release is claimed.
+
 ## Installation and optional packages
 
 For development from the source directory:
@@ -43,8 +50,8 @@ print(d$exposure$states$data)
 ```
 
 This two-unit example **illustrates exposure mapping only** and is not large
-enough to estimate the unrestricted model. For a fully identified synthetic
-regression with FE, support, inference and effects, run:
+enough to estimate the unrestricted model. For a full synthetic regression with FE, support, inference and effects,
+see `vignette("spdid-static-workflow", package = "spdid")` or run:
 
 ```r
 source("path/to/spdid/inst/validation/I7_02_SYNTHETIC_WORKFLOW.R")
@@ -111,16 +118,23 @@ Scientific basis: *Treatment, Exposure, and Spatial Counterfactuals in Regional
 Policy Evaluation: A Framework for Impact Analysis with Spatial Spillovers*,
 *Journal of Regional Science*, DOI 10.1111/jors.70105.
 
-**GPL-3 and maintainer email `achagas@usp.br` are approved.** Do not call this
-a stable public release until the GitHub repository exists and the
-post-metadata tests have passed. See `inst/validation/I7_RELEASE_BLOCKERS.md`.
-The JRS replication remains a **read-only** benchmark. Provenance and source
-terms of external ULEZ data must be respected. Release checks do not certify
-that the scientific identification assumptions hold.
+**GPL-3 and maintainer email `achagas@usp.br` are approved.** The
+source code is available at `https://github.com/a-chagas/spdid`. Historical
+I7 release audits are pinned to development snapshots; the stable candidate
+requires the separate `--as-cran` preflight. The JRS replication remains a
+read-only benchmark. Scientific identification assumptions are **not**
+certified by software checks.
 
-## GitHub distribution
+## GitHub, CRAN and article
 
-Intended repository: `https://github.com/a-chagas/spdid`. Create a new empty
-repository under the `a-chagas` account, then publish this source candidate
-using `I7_08_PUBLICAR_GITHUB_spdid.R` (distributed separately). The empirical
-JRS replication repository remains separate and read-only.
+Repository: <https://github.com/a-chagas/spdid>. The first public source
+commit is published; the stable tag `v0.1.0`, CRAN submission and an article
+for *The R Journal* are separate publication gates. To install development:
+
+```r
+remotes::install_github("a-chagas/spdid", upgrade = "never")
+```
+
+Once a stable tag exists, an explicit ref may be used:
+`remotes::install_github("a-chagas/spdid@v0.1.0")`. Do not use this ref
+before the tag has been created and independently verified.

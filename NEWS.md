@@ -1,3 +1,13 @@
+# spdid 0.1.0 — stable release candidate (2026-12-07)
+
+- First stable *candidate* for the static treatment-exposure workflow.
+- Includes researcher-declared W, D/S exposure states, raw and identifying support,
+  three static models, clustered inference, Wald contrasts, and conditional effects.
+- Adds a full synthetic-workflow package vignette (external ULEZ data never bundled).
+- Prior core R code and original I1-I6 validation tests preserved byte-for-byte.
+- GitHub tagging, CRAN submission and CRAN acceptance remain pending.
+- This release candidate must pass new R CMD check --as-cran and platform checks.
+
 # spdid 0.1.0.9014 - GitHub publication metadata candidate (2026-12-07)
 
 - GPL-3 expressly approved and verbatim license text supplied in LICENSE.

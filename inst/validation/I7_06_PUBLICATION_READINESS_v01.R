@@ -6,7 +6,7 @@ spdid_i7_publication_readiness <- function(
   d <- read.dcf(file.path(package_dir, "DESCRIPTION"))
   get <- function(k) if (k %in% colnames(d)) unname(d[1L,k]) else NA_character_
   checks <- c(
-    version = identical(get("Version"), "0.1.0.9014"),
+    version = identical(get("Version"), "0.1.0"),
     license = identical(get("License"), "GPL-3"),
     maintainer = grepl("achagas@usp.br", get("Authors@R"), fixed = TRUE),
     url = identical(get("URL"), "https://github.com/a-chagas/spdid"),
@@ -32,7 +32,7 @@ spdid_i7_publication_readiness <- function(
   if (run_check) {
     stopifnot(requireNamespace("rcmdcheck", quietly = TRUE))
     res <- tryCatch(rcmdcheck::rcmdcheck(package_dir,
-      args = "--no-manual", error_on = "never"), error = identity)
+      args = "--as-cran", error_on = "never"), error = identity)
     checks <- c(checks, rcmdcheck = !inherits(res, "error") &&
       length(res$errors) == 0L && length(res$warnings) == 0L &&
       length(res$notes) == 0L)

@@ -1,7 +1,13 @@
 \name{exposure_effects}
 \alias{exposure_effects}
 \title{Conditional effects at explicitly specified exposure levels}
-\usage{exposure_effects(fit, s, population, scale = c("log_points", "percent_exact"), outcome_is_log = FALSE)}
+\usage{
+exposure_effects(
+  fit, s, population,
+  scale = c("log_points", "percent_exact"),
+  outcome_is_log = FALSE
+)
+}
 \arguments{
 \item{fit}{An exposure_fit with I5 inference.}
 \item{s}{Finite nonnegative exposure values selected by the researcher.}
