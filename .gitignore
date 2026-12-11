@@ -8,8 +8,11 @@ inst/validation/private/
 
 # Local build/check outputs and credentials
 *.tar.gz
-.Rcheck/
-*.Rcheck/
 .Renviron
 .Rprofile
 *.Rproj
+
+# R CMD build outputs are not canonical Git source.
+build/
+inst/doc/*
+!inst/doc/spdid-static-workflow.Rmd

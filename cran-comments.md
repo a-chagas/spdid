@@ -1,30 +1,40 @@
-# CRAN submission comments — DRAFT, NOT YET SUBMITTED
+# CRAN comments — spdid 0.1.1, PRIVATE DRAFT (NOT SUBMITTED)
 
-## New submission
+## Submission sequence
 
-This is the first proposed CRAN submission of `spdid`, providing a researcher-
-specified static spatial treatment-exposure workflow with support diagnostics,
-three fixed-effects models and conditional inference. The scientific basis is
-Chagas (2026), <doi:10.1111/jors.70105>. Data for the optional London ULEZ
-replication are external and not bundled with the package.
+`spdid` 0.1.0 was submitted to CRAN on 2026-12-08. The latest verified
+pretest communication reported automatic checks completed and manual
+inspection pending. **Do not submit 0.1.1 while 0.1.0 has no confirmed
+manual decision.** This draft does not change or withdraw the earlier
+submission and is NOT an official CRAN response.
 
-## Testing evidence to complete before submission
+## Proposed future update: changes since 0.1.0
 
-- [PENDING] `R CMD check --as-cran` on the exact `spdid_0.1.0.tar.gz`.
-- [PENDING] R-devel checks (e.g. Win-builder).
-- [PENDING] Linux and macOS checks via CI / R-hub where feasible.
-- [PENDING] HTML vignette build from source in a fresh environment.
-- [PENDING] CRAN policy check and correction of any issues.
+- Optional scalable weighted FWL diagnostic with preserved dense default.
+- Optional same-exposure treatment contrast delta_D(s) in unrestricted models,
+  using the complete coefficient covariance matrix.
+- Explicit descriptive overlap/support checks; no silent sample exclusion.
+- Updated tests, documentation and reproducibility guidance.
 
-Historical, non-submission evidence: development `0.1.0.9014` passed 317
-expectations and R CMD check `--no-manual` 0/0/0 on R 4.5.1/Windows 11.
-This is NOT a substitute for testing the stable `0.1.0` tarball.
+## Verified test evidence for the G6.02 release candidate
 
-## Notes to the CRAN team
+- Windows 11, R 4.5.1: `R CMD check --as-cran` exit 0,
+  zero errors, zero warnings, one NOTE: `New submission`.
+- R-hub v2 G6.03 (2026-12-11): Atlas/R-devel, Linux/R-devel,
+  macOS ARM64/R-devel, Ubuntu/R-release all `Status: OK`.
+  Testthat per runner: 576 PASS, 0 FAIL, 0 WARN, 2 SKIP.
+- SKIPs require external ULEZ datasets (not bundled or redistributed).
+- Exact G6.02 tarball SHA-256:
+  `9d51a157522cff6aa2f1f848f147a3b52129a9862a3df6a9d62503985539144d`.
 
-The package requires no network access at installation or package load.
-Optional geospatial functions use suggested spatial packages and require
-user-provided inputs. The JRS replication dataset is not bundled.
+## Unresolved before any CRAN action
 
-Do not submit this draft until every PENDING item is reviewed and the
-results are filled in from actual logs.
+- [ ] Authoritative CRAN decision concerning 0.1.0 documented.
+- [ ] Approval for a 0.1.1 submission explicitly granted.
+- [ ] Final exact tarball identified and all resulting source changes checked.
+- [ ] CRAN policy and release notes reviewed at submission time.
+
+Scientific reference: Chagas (2026), <doi:10.1111/jors.70105>.
+The package provides researcher-chosen static exposure mapping and diagnostics,
+not a guarantee of causal identification. Dynamic estimators/spatial HAC are
+outside the current release. External ULEZ data are not included.

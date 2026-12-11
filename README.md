@@ -1,140 +1,80 @@
 # `spdid` — spatial treatment and exposure designs
 
-[Journal of Regional Science paper](https://doi.org/10.1111/jors.70105) | [Read-only scientific replication reference](https://github.com/a-chagas/treatment-exposure-spatial-counterfactuals)
+**Private release candidate 0.1.1 (G6.02; not published on GitHub or CRAN).** `spdid` supports researcher-declared spatial exposure designs for static difference-in-differences specifications. The conceptual reference is Chagas (2026), [*Journal of Regional Science*](https://doi.org/10.1111/jors.70105). The software does **not** identify causal effects merely by constructing a mapping, estimating a model or finding FWL variation.
 
-`spdid` implements the **static** treatment/exposure/spatial-counterfactual
-workflow of the JRS framework. It constructs an explicitly chosen exposure
-mapping, distinguishes a unit's own treatment from neighbors' treatment,
-diagnoses econometric support, estimates three static fixed-effect models
-using `fixest`, and reports cluster-based inference and conditional effects.
-It does **not** establish the validity of a causal exposure mapping.
+## Workflow and public API
 
-**Release preparation (2026-12-07):** The first `0.1.0` source release
-candidate is staged separately from the GitHub development branch. The GitHub
-`main` history was published at commit `85c2320` with development version
-`0.1.0.9014` (317 passing tests and a clean `R CMD check --no-manual` on
-Windows R 4.5.1). The stable source candidate requires **new** testing with
-`R CMD check --as-cran`, cross-platform checks, and a separately approved
-GitHub tag. No CRAN acceptance or formal v0.1.0 release is claimed.
+| Step | Function | Output / invariant |
+| --- | --- | --- |
+| Declare panel | `exposure_design()` | `exposure_design` with explicit unit, time and treatment |
+| Declare spatial links | `exposure_map()` | `exposure_map`; imported `W` is authoritative, rows receive from columns |
+| Compute exposure | `add_exposure()` | Copy of design with `S = W D` and `00/01/10/11` states |
+| Diagnose support | `diagnose_support()` | `exposure_support`; never trims rare cells automatically |
+| Fit one static model | `estimate_exposure()` | `exposure_fit`; `fixest::feols` with explicit sample and FE |
+| Clustered uncertainty | `exposure_inference()` | New fit with complete named covariance and original sample |
+| Test slope equality | `exposure_tests()` | Wald test `beta_t = beta_u`; non-rejection is **not** equivalence |
+| Conditional effects | `exposure_effects()` | `tau_11(s)`, `tau_01(s)`, `tau_11,R(s)`; optional `delta_D(s)` |
 
-## Installation and optional packages
+The `no_exposure`, `restricted` and `unrestricted` model choices are explicit. Fixed effects, controls, weights, reference population, exposure levels and clustering are analyst-declared. No automatic comparison-group selection is performed. `plot_exposure_map()` requires geographic inputs for mapping and never redefines `W`.
 
-For development from the source directory:
+### Reproducible synthetic example
 
-```r
-pkgload::load_all("path/to/spdid", reset = TRUE)
-testthat::test_local("path/to/spdid")
-```
-
-`fixest` is needed for estimation/inference; `Matrix` for sparse inputs;
-`sf` and `spdep` for geospatial construction; `ggplot2` for optional maps.
-The package retains lightweight dependencies and checks optional capabilities
-before use. No alternative estimator is silently selected.
-
-## Core workflow
+Requires the suggested package `fixest`; this example uses **no ULEZ data** and no author-specific paths. On an installed package:
 
 ```r
 library(spdid)
-p <- expand.grid(id = c("A", "B"), time = 1:3,
-                 KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
-p$D <- as.integer(p$id == "A" & p$time >= 2)
-ids <- c("A", "B")
-W <- matrix(c(0, 1, 1, 0), nrow = 2, byrow = TRUE,
-            dimnames = list(ids, ids))
-d <- exposure_design(p, unit = "id", time = "time", treatment = "D")
-m <- exposure_map(W = W, receiver_ids = ids, source_ids = ids,
-                  normalization = "row", mechanism = "Synthetic example",
-                  justification = "Illustrate a declared neighbor mechanism")
-d <- add_exposure(d, m)
-print(d$exposure$states$data)
+stopifnot(requireNamespace("fixest", quietly = TRUE))
+script <- system.file("validation", "I7_02_SYNTHETIC_WORKFLOW.R",
+                      package = "spdid", mustWork = TRUE)
+env <- new.env(parent = baseenv())
+sys.source(script, envir = env)
+syn <- env$spdid_i7_synthetic_workflow()
+print(syn$coefficient_table)
+print(syn$wald)
+
+# Added in 0.1.1: same-exposure treated-minus-untreated contrast.
+with_contrast <- exposure_effects(
+  syn$fit, s = c(0, 0.5),
+  population = "Synthetic receivers on the model estimation sample",
+  scale = "log_points", outcome_is_log = FALSE,
+  include_delta_D = TRUE, support_radius = 0
+)
+subset(with_contrast$effects$results, effect == "delta_D")
+with_contrast$effects$delta_D_support
 ```
 
-This two-unit example **illustrates exposure mapping only** and is not large
-enough to estimate the unrestricted model. For a full synthetic regression with FE, support, inference and effects,
-see `vignette("spdid-static-workflow", package = "spdid")` or run:
+The example's outcome is in *levels*, so the legacy argument name `scale = "log_points"` denotes the untransformed linear-effect scale in this call; **do not interpret those estimates as log effects**. For a genuinely log-transformed outcome, exact percent effects require `scale = "percent_exact", outcome_is_log = TRUE`.
+
+## New in version 0.1.1
+
+### Scalable identifying-support diagnostics
+
+The original `diagnose_support()` default remains **`backend = "dense"`**. For `level = "identifier"` or `"effective"`, one may choose `backend = "scalable"` for weighted fixed-effect absorption and sparse/graph FE rank diagnostics (suggested packages `fixest`, `Matrix`), or `backend = "auto"` to choose the scalable backend when the *nominal* dense design matrix exceeds `max_dense_bytes` (default 512 MiB). This guard is **not** observed peak RAM. Sparse QR for three or more FE dimensions can still experience fill-in; no unlimited scaling guarantee is made.
 
 ```r
-source("path/to/spdid/inst/validation/I7_02_SYNTHETIC_WORKFLOW.R")
-ans <- spdid_i7_synthetic_workflow()
-print(ans$coefficient_table)
-print(ans$wald)
+spec <- list(model = "unrestricted", fixed_effects = c("id", "t"),
+             outcome = "y", controls = "x")
+sup <- diagnose_support(syn$design, level = "effective",
+                        specification = spec, backend = "scalable")
+print(sup)
 ```
 
-## Estimation and inference
+`raw` and `distribution` are descriptive; `identifier` residualizes each target regressor against FE, controls and **all other** included regressors; `effective` summarizes physical-unit shares `q_i` from squared weighted residuals and `N_eff = 1 / sum(q_i^2)`. These are diagnostics of algebraic identifying variation and concentration, **not** a causal-support certificate, a count of independent clusters or an adjustment to uncertainty.
 
-```r
-# `design` below must have outcome log_y and have exposure attached.
-# Explicit station and time fixed effects are required for the ULEZ benchmark.
-fit <- estimate_exposure(design, outcome = "log_y", model = "unrestricted",
-                         fixed_effects = c("code", "month"))
-fit <- exposure_inference(fit, cluster = "code", ci_method = "jrs_1.96")
-fit <- exposure_tests(fit)
-fx <- exposure_effects(fit, s = c(0.5, 1),
-     population = "Researcher-declared exposed stations",
-     scale = "percent_exact", outcome_is_log = TRUE)
-fx$effects$results
-```
+### Same-exposure contrast
 
-The restricted model uses `(D, S)`, the unrestricted `(D, D*S, (1-D)*S)`,
-and the no-exposure model `D` alone. No model is selected automatically.
-`exposure_tests()` tests equality of the two exposure slopes using the joint
-covariance; failure to reject is **not** equivalence. Conditional effects are
-not population-wide policy aggregates.
+For the unrestricted model, `include_delta_D = TRUE` adds
 
-## ULEZ example — external data are opt-in
+`delta_D(s) = beta_d + s (beta_t - beta_u)`
 
-The package contains **no raw or processed London ULEZ data**. To run a
-self-contained demonstrative workflow from the original processed data and a
-read-only canonical 3-km W, see
-[`inst/validation/README_I7_WORKFLOWS.md`](inst/validation/README_I7_WORKFLOWS.md).
-It requires `SPDID_ULEZ_DATA_DIR` plus the canonical replication directory,
-not a network connection or regeneration of the JRS scripts. It does not
-recompute the dynamic or alternative-mapping figures.
+using the **full** named covariance and the inference convention previously set by `exposure_inference()`. The default `FALSE` preserves original effect rows and schema. The optional `effects$delta_D_support` reports common observed exposure ranges and counts of observations and **distinct physical units** from the actual estimation sample, with an exact-match radius of zero by default. A positive `support_radius` is an explicit descriptive neighborhood; it does not trim observations. An outside-common-range warning retains the estimate. Overlapping ranges or nearby observations alone do not establish conditional causal comparability, especially at sparse exposure values.
 
-For the I6 frozen empirical audit and its separate accepted evidence, see
-[`inst/validation/README_I6_STATIC_ULEZ.md`](inst/validation/README_I6_STATIC_ULEZ.md).
-The original I6.05 audit remains pinned to the 0.1.0.9012 baseline. It is
-retained unchanged for provenance and should not be invoked as a fresh
-0.1.0.9013 validation without an explicitly documented version guard update
-and independent output location.
+## Scope, object types and limitations
 
-## Scope and caveats
+The registered S3 print methods for `exposure_aggregate` and `exposure_stress` are **reserved structural containers** from prior versions; version 0.1.1 does not export an aggregation estimator or a mapping-robustness engine. They remain registered to preserve compatibility and avoid prematurely removing historical object types.
 
-- `W` represents **receiver-from-source** exposure and is chosen for
-  substantive reasons. `S = W D`, and states `00/01/10/11` are descriptive.
-- Fully conditional FWL support and `N_eff` are **identification concentration
-  diagnostics**, not automatically selected controls or corrected clusters.
-- Default inference clusters by the physical observation unit. Two-way
-  clustering requires an explicit request. Conley, spatial block bootstrap,
-  time-varying W, stacked dynamics and automatic alternative-mapping selection
-  are **outside the 0.1.0 MVP** (roadmap 0.5.0).
-- The 24 outputs of the overall JRS replication were inventoried, not all
-  reproduced: I6 validated the **static 3-km ULEZ subset** and numerical
-  figure inputs, not pixel identity.
+The package has **no** dynamic/stacked estimators, Conley/spatial HAC, spatial bootstrap, automatic `W` selection, policy-total aggregation or causal-identification certification. The London ULEZ illustration relies on **external** data and cannot be reproduced by installing the package alone. Set `SPDID_ULEZ_DATA_DIR` only if the canonical inputs are separately available and permitted; otherwise the two external-data tests remain documented skips.
 
-## Attribution, release gates and governance
+**Validation at the G5 technical gate (11 December 2026; frozen G4.01 source):** Windows 11 / R 4.5.1 completed the full `testthat` suite without failures (two external ULEZ-data `SKIP`s); independent FWL QA 14/14, contrast QA 10/10, QR comparison 10/10, baseline 0.1.0 parity 122/122 and five synthetic benchmark configurations 5/5. `R CMD build` regenerated the vignette, and `R CMD check --as-cran` reported 0 ERROR, 0 WARNING and 2 NOTE (`New submission`; `unable to verify current time`). These numbers apply to the **previous G4.01 source bytes**, not to this documentary successor. **G6.02 must pass a fresh test suite, build and CRAN check before distribution.** All runs reported here used Windows; no Linux/macOS validation for 0.1.1 is claimed. Synthetic diagnostics do not prove causal identification or general memory savings. The 0.1.0 CRAN submission was pending manual review at the latest status check on 11 December 2026; do not infer acceptance. No 0.1.1 push, tag, GitHub release or CRAN submission is authorized.
 
-Scientific basis: *Treatment, Exposure, and Spatial Counterfactuals in Regional
-Policy Evaluation: A Framework for Impact Analysis with Spatial Spillovers*,
-*Journal of Regional Science*, DOI 10.1111/jors.70105.
-
-**GPL-3 and maintainer email `achagas@usp.br` are approved.** The
-source code is available at `https://github.com/a-chagas/spdid`. Historical
-I7 release audits are pinned to development snapshots; the stable candidate
-requires the separate `--as-cran` preflight. The JRS replication remains a
-read-only benchmark. Scientific identification assumptions are **not**
-certified by software checks.
-
-## GitHub, CRAN and article
-
-Repository: <https://github.com/a-chagas/spdid>. The first public source
-commit is published; the stable tag `v0.1.0`, CRAN submission and an article
-for *The R Journal* are separate publication gates. To install development:
-
-```r
-remotes::install_github("a-chagas/spdid", upgrade = "never")
-```
-
-Once a stable tag exists, an explicit ref may be used:
-`remotes::install_github("a-chagas/spdid@v0.1.0")`. Do not use this ref
-before the tag has been created and independently verified.
+See `vignette("spdid-static-workflow", package = "spdid")`, `NEWS.md`, and `inst/validation/G6_02_RELEASE_READINESS.md` for the current validation and release process. Earlier I6/I7 scripts under `inst/validation/` are retained as **historical** checks pinned to earlier versions and must not be run as 0.1.1 release gates.
